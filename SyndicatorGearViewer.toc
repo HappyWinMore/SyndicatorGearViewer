@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Syndicator Gear Viewer
+## Notes: View equipped gear, talents and professions across your Syndicator characters.
+## Version: 0.3.8
+## Author: HappyWinMore
+## SavedVariables: SGV_DATA
+## Dependencies: Syndicator
+## OptionalDeps: EllesmereUI, EllesmereUIBlizzardSkin, EllesmereUIDataBars
+SyndicatorGearViewer.lua

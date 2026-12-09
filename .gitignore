@@ -1,0 +1,28 @@
+# JetBrains IDE
+.idea/
+*.iml
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local backups and temporary files
+*.bak
+*.tmp
+*.log
+*~
+
+# Local game data (never publish)
+WTF/
+SavedVariables/
+Syndicator.lua
+SGV_DATA.lua
+
+# Local build outputs
+/dist/
+/build/
+*.zip
+
+# Local EmmyLua configuration
+.emmyrc.json
