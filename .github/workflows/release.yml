@@ -66,3 +66,42 @@ jobs:
             --title "Syndicator Gear Viewer v${VERSION}" \
             --generate-notes \
             --verify-tag
+
+      - name: Publish CurseForge release
+        if: ${{ github.ref_name != 'v0.3.8' }}
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          CF_PROJECT_ID: "1864665"
+          CF_GAME_VERSION_ID: "17053"
+        run: |
+          set -euo pipefail
+
+          CHANGELOG=$(gh release view "$GITHUB_REF_NAME" --json body --jq '.body')
+
+          METADATA=$(jq -n \
+            --arg version "$VERSION" \
+            --arg changelog "$CHANGELOG" \
+            --argjson gameVersion "$CF_GAME_VERSION_ID" \
+            '{
+              displayName: ("Syndicator Gear Viewer v" + $version),
+              changelog: $changelog,
+              changelogType: "markdown",
+              gameVersions: [$gameVersion],
+              releaseType: "release",
+              isMarkedForManualRelease: false,
+              relations: {
+                projects: [
+                  {
+                    slug: "syndicator",
+                    type: "requiredDependency"
+                  }
+                ]
+              }
+            }')
+
+          curl --fail-with-body --silent --show-error \
+            -H "X-Api-Token: $CF_API_TOKEN" \
+            --form-string "metadata=$METADATA" \
+            -F "file=@dist/SyndicatorGearViewer-${VERSION}-forever.zip" \
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file"
