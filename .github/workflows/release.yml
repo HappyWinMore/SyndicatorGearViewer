@@ -1,0 +1,68 @@
+
+name: Package and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish addon
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate release version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          TOC_VERSION=$(sed -n 's/^## Version:[[:space:]]*//p' SyndicatorGearViewer.toc | tr -d '\r')
+
+          if [[ "$VERSION" != "$TOC_VERSION" ]]; then
+            echo "ERROR: Tag version does not match TOC version."
+            echo "Tag version: $VERSION"
+            echo "TOC version: $TOC_VERSION"
+            exit 1
+          fi
+
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Version validated: $VERSION"
+
+      - name: Validate Lua syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          luac5.1 -p SyndicatorGearViewer.lua
+
+      - name: Package addon
+        run: |
+          mkdir -p build/SyndicatorGearViewer
+          mkdir -p dist
+
+          cp SyndicatorGearViewer.lua build/SyndicatorGearViewer/
+          cp SyndicatorGearViewer.toc build/SyndicatorGearViewer/
+          cp LICENSE.txt build/SyndicatorGearViewer/
+          cp LICENSE-WoWSims.txt build/SyndicatorGearViewer/
+
+          cd build
+          zip -r "../dist/SyndicatorGearViewer-${VERSION}-forever.zip" SyndicatorGearViewer
+
+      - name: Verify package contents
+        run: |
+          unzip -l "dist/SyndicatorGearViewer-${VERSION}-forever.zip"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/SyndicatorGearViewer-${VERSION}-forever.zip" \
+            --title "Syndicator Gear Viewer v${VERSION}" \
+            --generate-notes \
+            --verify-tag
