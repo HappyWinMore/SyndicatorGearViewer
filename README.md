@@ -2,7 +2,7 @@
 
 A lightweight World of Warcraft addon designed for WoW Forever that displays the equipped gear of your characters using Syndicator's existing data.
 
-**Version:** 0.3.8 · **Author:** HappyWinMore
+**Version:** 0.4.0 · **Author:** HappyWinMore
 
 ![Character equipment and information viewer](screenshots/character-viewer.webp)
 
@@ -12,7 +12,10 @@ A lightweight World of Warcraft addon designed for WoW Forever that displays the
 - Class-coloured character dropdown with character levels and automatic selection of the logged-in character.
 - Race, class, dominant talent tree, talent point distribution, and profession skill levels.
 - Small supplementary account-wide saved variables file; no duplicate equipment database.
-- Optional Ellesmere UI skin integration and LibDataBroker launcher when available.
+- Branded minimap button, enabled by default, with configurable visibility.
+- Dedicated settings window and configurable keyboard shortcut.
+- Optional Ellesmere UI skin integration, minimap button collector support and DataBar launcher.
+- Bundled libraries for minimap and Data Broker functionality.
 
 ## Requirements
 
@@ -24,9 +27,9 @@ Ellesmere UI and a compatible Data Broker display are optional. Other WoW client
 ## Installation
 
 1. Extract the addon into `Interface/AddOns/SyndicatorGearViewer/` inside your game installation.
-2. Ensure `SyndicatorGearViewer.toc` and `SyndicatorGearViewer.lua` are directly inside that folder.
+2. Ensure `SyndicatorGearViewer.toc`, `SyndicatorGearViewer.lua` and `Bindings.xml` are directly inside that folder, alongside the `assets` and `libs` directories.
 3. Enable Syndicator and Syndicator Gear Viewer in the game's addon list.
-4. Log in and type `/sgv` in chat.
+4. Log in and left-click the minimap button or type `/sgv` in chat.
 
 ## Usage
 
@@ -35,6 +38,16 @@ Click anywhere in the character dropdown to select an alt. The current character
 ![Class-coloured character dropdown](screenshots/character-dropdown.webp)
 
 Log into each character at least once with the addon enabled to collect level, talents and professions. Equipment availability depends on Syndicator's saved snapshots. Specialisation is inferred from the dominant talent tree, not an explicitly selected role.
+
+## Settings and quick access
+
+Open settings using the cogwheel in the Gear Viewer window or by right-clicking the minimap button or DataBar launcher. Use the back button to return to the viewer.
+
+- Left-click either launcher to toggle the Gear Viewer.
+- Right-click either launcher to open settings.
+- Use the minimap visibility setting to show or hide the minimap button.
+- Assign, change or clear a keyboard shortcut in SGV settings or Blizzard's native Key Bindings menu. No shortcut is assigned by default.
+- The SGV keybinding editor protects against conflicting assignments. Press Escape to cancel key capture.
 
 ## Ellesmere UI Integration
 
@@ -50,7 +63,7 @@ In Ellesmere UI, open **Blizzard Skins+ → Window Skins**, scroll to **Third-Pa
 
 See the [Ellesmere UI Integration Guide](ELLESMERE.md) for illustrated step-by-step instructions on adding the quick-access launcher.
 
-Ellesmere UI is entirely optional. Syndicator Gear Viewer works independently of Ellesmere using the `/sgv` command.
+The minimap button also supports the Ellesmere minimap button collector. Ellesmere UI is entirely optional. Syndicator Gear Viewer can be opened using `/sgv`, its minimap button or an assigned keyboard shortcut.
 
 ## Troubleshooting
 
@@ -60,12 +73,14 @@ Talent definitions are based on a fixed WoWSims Forever revision; future game up
 
 ## Data and privacy
 
-Equipment data is read from Syndicator. Supplementary metadata is stored locally by WoW in `SGV_DATA`. The addon does not modify Syndicator's database or transmit character data externally.
+Equipment data is read from Syndicator. Supplementary metadata is stored locally by WoW in `SGV_DATA`. Minimap preferences are stored locally in `SGV_SETTINGS`; keyboard shortcuts use Blizzard’s native keybinding system. The addon does not modify Syndicator's database or transmit character data externally.
 
 ## Licence and credits
 
 Original addon code: Copyright (c) 2026 HappyWinMore. All rights reserved. Free personal use is permitted under [LICENSE.txt](LICENSE.txt).
 
 Talent definition mapping derived from [WoWSims Forever](https://github.com/wowsims/forever/tree/5f4c7691d250b2ad16e04bd00fa068a843f4c6da), Copyright (c) 2022 wowsims team, under the MIT licence. See [LICENSE-WoWSims.txt](LICENSE-WoWSims.txt). The mapping is excluded from the proprietary restrictions.
+
+Bundled third-party libraries retain their respective upstream terms. See [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 Thanks to the Syndicator and Ellesmere UI developers for their respective addons. This is an independent project, not an official extension endorsed by those developers.

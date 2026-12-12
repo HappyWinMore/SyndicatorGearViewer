@@ -26,3 +26,7 @@ SGV_DATA.lua
 
 # Local EmmyLua configuration
 .emmyrc.json
+
+# Original minimap artwork
+/assets/Fantasy Adventurer Gear Medallion.png
+/assets/minimap-icon.png

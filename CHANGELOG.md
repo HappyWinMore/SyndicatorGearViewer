@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+- Add branded minimap button, enabled by default, and a dedicated settings window.
+- Add settings cogwheel and back navigation.
+- Add configurable native keyboard shortcut with conflict protection, cancellation and clearing.
+- Prevent newly assigned shortcuts from immediately toggling the viewer.
+- Standardise minimap and DataBar launcher clicks: left-click toggles the viewer; right-click opens settings.
+- Add saved minimap position and visibility preferences.
+- Support the Ellesmere minimap button collector and retain existing skin and DataBar integration.
+- Bundle LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBIcon-1.0.
+- Update release packaging and required-file verification.
+
 ## 0.3.8
 - Added source section documentation and updated addon metadata.
 - Retained the tested v0.3.7 behaviour.

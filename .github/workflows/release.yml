@@ -1,4 +1,3 @@
-
 name: Package and Release
 
 on:
@@ -42,20 +41,45 @@ jobs:
 
       - name: Package addon
         run: |
-          mkdir -p build/SyndicatorGearViewer
+          mkdir -p build/SyndicatorGearViewer/assets
+          mkdir -p build/SyndicatorGearViewer/libs
           mkdir -p dist
 
           cp SyndicatorGearViewer.lua build/SyndicatorGearViewer/
           cp SyndicatorGearViewer.toc build/SyndicatorGearViewer/
+          cp Bindings.xml build/SyndicatorGearViewer/
           cp LICENSE.txt build/SyndicatorGearViewer/
           cp LICENSE-WoWSims.txt build/SyndicatorGearViewer/
+          cp THIRD-PARTY-LICENSES.md build/SyndicatorGearViewer/
+
+          cp assets/minimap-icon.tga build/SyndicatorGearViewer/assets/
+          cp -r libs/LibDBIcon-1.0 build/SyndicatorGearViewer/libs/
 
           cd build
           zip -r "../dist/SyndicatorGearViewer-${VERSION}-forever.zip" SyndicatorGearViewer
 
       - name: Verify package contents
         run: |
-          unzip -l "dist/SyndicatorGearViewer-${VERSION}-forever.zip"
+          set -e
+
+          ZIP="dist/SyndicatorGearViewer-${VERSION}-forever.zip"
+
+          unzip -t "$ZIP"
+          unzip -l "$ZIP"
+
+          for FILE in \
+            SyndicatorGearViewer.lua \
+            SyndicatorGearViewer.toc \
+            Bindings.xml \
+            assets/minimap-icon.tga \
+            libs/LibDBIcon-1.0/embeds.xml \
+            libs/LibDBIcon-1.0/LibStub/LibStub.lua \
+            libs/LibDBIcon-1.0/CallbackHandler-1.0/CallbackHandler-1.0.lua \
+            libs/LibDBIcon-1.0/LibDataBroker-1.1/LibDataBroker-1.1.lua \
+            libs/LibDBIcon-1.0/LibDBIcon-1.0/LibDBIcon-1.0.lua
+          do
+            unzip -p "$ZIP" "SyndicatorGearViewer/$FILE" > /dev/null
+          done
 
       - name: Publish GitHub release
         env:
@@ -64,7 +88,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             "dist/SyndicatorGearViewer-${VERSION}-forever.zip" \
             --title "Syndicator Gear Viewer v${VERSION}" \
-            --generate-notes \
+            --notes-file RELEASE.md \
             --verify-tag
 
       - name: Publish CurseForge release

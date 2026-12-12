@@ -6,11 +6,342 @@
 -- or republication of this software is prohibited
 -- without prior written permission from the copyright owner.
 
+-- Persistent addon settings
+local function initialiseSettings()
+    if type(SGV_SETTINGS) ~= "table" then
+        SGV_SETTINGS = {}
+    end
+
+    if type(SGV_SETTINGS.minimap) ~= "table" then
+        SGV_SETTINGS.minimap = {}
+    end
+
+    if SGV_SETTINGS.minimap.hide == nil then
+        SGV_SETTINGS.minimap.hide = false
+    end
+end
+
+local settingsLoader = CreateFrame("Frame")
+settingsLoader:RegisterEvent("ADDON_LOADED")
+
+settingsLoader:SetScript("OnEvent", function(self, event, addonName)
+    if addonName == "SyndicatorGearViewer" then
+        initialiseSettings()
+        self:UnregisterEvent("ADDON_LOADED")
+    end
+end)
+
 -- Main window and native character dropdown
 local f = CreateFrame('Frame','SGVFrame',UIParent,'BasicFrameTemplateWithInset')
 f:SetSize(490,490); f:SetPoint('CENTER'); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag('LeftButton'); f:SetScript('OnDragStart',f.StartMoving); f:SetScript('OnDragStop',f.StopMovingOrSizing); f:Hide()
 local title=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); title:SetPoint('TOP',0,-7); title:SetText('Syndicator Gear Viewer')
 tinsert(UISpecialFrames,'SGVFrame')
+-- Settings window
+local settings = CreateFrame(
+    "Frame",
+    "SGVSettingsFrame",
+    UIParent,
+    "BasicFrameTemplateWithInset"
+)
+
+settings:SetSize(380, 260)
+settings:SetPoint("CENTER")
+settings:SetMovable(true)
+settings:SetClampedToScreen(true)
+settings:EnableMouse(true)
+settings:RegisterForDrag("LeftButton")
+settings:SetScript("OnDragStart", settings.StartMoving)
+settings:SetScript("OnDragStop", settings.StopMovingOrSizing)
+settings:Hide()
+
+tinsert(UISpecialFrames, "SGVSettingsFrame")
+
+local settingsTitle = settings:CreateFontString(
+    nil, "OVERLAY", "GameFontHighlight"
+)
+
+settingsTitle:SetPoint("TOP", 0, -7)
+settingsTitle:SetText("Syndicator Gear Viewer - Settings")
+
+-- General settings heading
+local generalHeading = settings:CreateFontString(
+    nil, "OVERLAY", "GameFontNormalLarge"
+)
+
+generalHeading:SetPoint("TOPLEFT", 20, -40)
+generalHeading:SetText("General")
+
+-- Minimap visibility
+local minimapCheckbox = CreateFrame(
+    "CheckButton",
+    "SGVMinimapCheckbox",
+    settings,
+    "UICheckButtonTemplate"
+)
+
+minimapCheckbox:SetPoint("TOPLEFT", 20, -65)
+minimapCheckbox.Text:SetText("Show minimap button")
+
+minimapCheckbox:SetScript("OnClick", function(self)
+    SGV_SETTINGS.minimap.hide = not self:GetChecked()
+
+    local dbIcon = LibStub and
+        LibStub:GetLibrary("LibDBIcon-1.0", true)
+
+    if dbIcon and dbIcon:IsRegistered("Syndicator Gear Viewer") then
+        if SGV_SETTINGS.minimap.hide then
+            dbIcon:Hide("Syndicator Gear Viewer")
+        else
+            dbIcon:Show("Syndicator Gear Viewer")
+        end
+    end
+end)
+
+settings:SetScript("OnShow", function()
+    minimapCheckbox:SetChecked(
+        not SGV_SETTINGS.minimap.hide
+    )
+end)
+
+-- Keybindings heading
+local keybindHeading = settings:CreateFontString(
+    nil, "OVERLAY", "GameFontNormalLarge"
+)
+
+keybindHeading:SetPoint("TOPLEFT", 20, -115)
+keybindHeading:SetText("Keybindings")
+
+-- Keybinding controls
+local bindingLabel = settings:CreateFontString(
+    nil, "OVERLAY", "GameFontHighlight"
+)
+
+bindingLabel:SetPoint("TOPLEFT", 20, -150)
+bindingLabel:SetText("Toggle Gear Viewer")
+
+local bindingButton = CreateFrame(
+    "Button", nil, settings, "UIPanelButtonTemplate"
+)
+
+bindingButton:SetSize(125, 26)
+bindingButton:SetPoint("TOPRIGHT", -75, -143)
+
+local clearBindingButton = CreateFrame(
+    "Button", nil, settings, "UIPanelButtonTemplate"
+)
+
+clearBindingButton:SetSize(55, 26)
+clearBindingButton:SetPoint(
+    "LEFT", bindingButton, "RIGHT", 5, 0
+)
+clearBindingButton:SetText("Clear")
+
+local bindingStatus = settings:CreateFontString(
+    nil, "OVERLAY", "GameFontHighlightSmall"
+)
+
+bindingStatus:SetPoint("TOPLEFT", 20, -185)
+bindingStatus:SetWidth(340)
+bindingStatus:SetJustifyH("LEFT")
+
+local capturingBinding = false
+local waitingForKeyRelease = false
+
+local function refreshBinding()
+    local key = GetBindingKey("SGV_TOGGLE")
+
+    bindingButton:SetText(key or "Not assigned")
+end
+
+local function stopBindingCapture()
+    capturingBinding = false
+    waitingForKeyRelease = false
+    bindingButton:EnableKeyboard(false)
+    bindingButton:SetPropagateKeyboardInput(true)
+    refreshBinding()
+end
+
+local function clearExistingBindings()
+    local keys = { GetBindingKey("SGV_TOGGLE") }
+
+    for _, key in ipairs(keys) do
+        SetBinding(key)
+    end
+end
+
+bindingButton:SetScript("OnClick", function()
+    if InCombatLockdown() then
+        bindingStatus:SetText(
+            "Cannot change bindings during combat."
+        )
+        return
+    end
+
+    capturingBinding = true
+    bindingButton:SetText("Press a key...")
+    bindingStatus:SetText("Press Escape to cancel.")
+    bindingButton:EnableKeyboard(true)
+    bindingButton:SetPropagateKeyboardInput(false)
+end)
+
+bindingButton:SetScript("OnKeyDown", function(_, key)
+    if not capturingBinding then
+        return
+    end
+
+    if key == "ESCAPE" then
+        stopBindingCapture()
+        bindingStatus:SetText("Binding cancelled.")
+        return
+    end
+
+    if key == "LSHIFT" or key == "RSHIFT"
+        or key == "LCTRL" or key == "RCTRL"
+        or key == "LALT" or key == "RALT" then
+        return
+    end
+
+    if InCombatLockdown() then
+        stopBindingCapture()
+        bindingStatus:SetText(
+            "Cannot change bindings during combat."
+        )
+        return
+    end
+
+    if IsShiftKeyDown() then
+        key = "SHIFT-" .. key
+    end
+
+    if IsControlKeyDown() then
+        key = "CTRL-" .. key
+    end
+
+    if IsAltKeyDown() then
+        key = "ALT-" .. key
+    end
+
+    local existing = GetBindingAction(key)
+
+    if existing and existing ~= ""
+        and existing ~= "SGV_TOGGLE" then
+
+        stopBindingCapture()
+        bindingStatus:SetText(
+            key .. " is already assigned."
+        )
+        return
+    end
+
+    if SetBinding(key, "SGV_TOGGLE") then
+        local first, second = GetBindingKey("SGV_TOGGLE")
+
+        if first and first ~= key then
+            SetBinding(first)
+        end
+
+        if second and second ~= key then
+            SetBinding(second)
+        end
+
+        SaveBindings(GetCurrentBindingSet())
+        bindingStatus:SetText("Keybinding saved.")
+    else
+        bindingStatus:SetText("Unable to assign key.")
+    end
+
+    capturingBinding = false
+    waitingForKeyRelease = true
+    refreshBinding()
+end)
+
+bindingButton:SetScript("OnKeyUp", function()
+    if waitingForKeyRelease then
+        stopBindingCapture()
+    end
+end)
+
+clearBindingButton:SetScript("OnClick", function()
+    if InCombatLockdown() then
+        bindingStatus:SetText(
+            "Cannot change bindings during combat."
+        )
+        return
+    end
+
+    stopBindingCapture()
+    clearExistingBindings()
+    SaveBindings(GetCurrentBindingSet())
+    refreshBinding()
+    bindingStatus:SetText("Keybinding cleared.")
+end)
+
+settings:HookScript("OnShow", function()
+    refreshBinding()
+    bindingStatus:SetText("")
+end)
+
+settings:HookScript("OnHide", function()
+    stopBindingCapture()
+end)
+
+-- Return to main viewer
+local backButton = CreateFrame(
+    "Button", nil, settings, "UIPanelButtonTemplate"
+)
+
+backButton:SetSize(130, 26)
+backButton:SetPoint("BOTTOMLEFT", 15, 15)
+backButton:SetText("Back to Viewer")
+
+backButton:SetScript("OnClick", function()
+    settings:Hide()
+    f:Show()
+end)
+
+-- Settings window navigation
+local function openSettings()
+    f:Hide()
+    settings:Show()
+end
+
+local function toggleSettings()
+    if settings:IsShown() then
+        settings:Hide()
+    else
+        openSettings()
+    end
+end
+
+-- Main window settings button
+local settingsButton = CreateFrame("Button", nil, f)
+
+settingsButton:SetSize(20, 20)
+settingsButton:SetPoint(
+    "RIGHT", f.CloseButton, "LEFT", -5, 0
+)
+
+settingsButton:SetNormalTexture(
+    "Interface\\Buttons\\UI-OptionsButton"
+)
+
+settingsButton:SetHighlightTexture(
+    "Interface\\Buttons\\ButtonHilight-Square",
+    "ADD"
+)
+
+settingsButton:SetScript("OnClick", openSettings)
+
+settingsButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Settings")
+    GameTooltip:Show()
+end)
+
+settingsButton:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+end)
+
 local dd=CreateFrame('Frame','SGVCharacterDropdown',f,'UIDropDownMenuTemplate'); dd:SetPoint('TOP',0,-35); UIDropDownMenu_SetWidth(dd,300)
 local function enlargeDropdown()
  local text=dd.Text or _G['SGVCharacterDropdownText']
@@ -335,12 +666,52 @@ SLASH_SGVDEBUG1='/sgvdebug'; SlashCmdList.SGVDEBUG=function()
  print('SGV talent APIs:',type(GetNumTalentTabs),type(GetTalentTabInfo),type(GetTalentInfo))
  print('SGV saved level:', tostring(m and m.level), 'spec:', tostring(m and m.spec), 'professions:', tostring(m and m.professions and #m.professions))
 end
-SLASH_SGV1='/sgv'; SlashCmdList.SGV=function() if f:IsShown() then f:Hide() else f:Show() end end
+
+-- Native keybinding labels
+BINDING_HEADER_SGV = "Syndicator Gear Viewer"
+BINDING_NAME_SGV_TOGGLE = "Toggle Gear Viewer"
+
+SLASH_SGV1 = "/sgv"
+
+SlashCmdList.SGV = function(msg)
+    msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+
+    if msg == "settings" then
+        toggleSettings()
+        return
+    end
+
+    settings:Hide()
+
+    if f:IsShown() then
+        f:Hide()
+    else
+        f:Show()
+    end
+end
 
 -- Optional Ellesmere skin: preserve our own rarity overlays.
 if EllesmereUI and EllesmereUI.RegisterSkin then
  EllesmereUI.RegisterSkin("SyndicatorGearViewer", function(S)
   S.Shell(f)
+
+S.Shell(settings)
+
+if settings.Inset and S.Inset then
+    S.Inset(settings.Inset)
+end
+
+if settings.CloseButton and S.CloseButton then
+    S.CloseButton(settings.CloseButton)
+end
+
+if S.Font then
+    S.Font(settingsTitle)
+    S.Font(generalHeading)
+    S.Font(keybindHeading)
+    S.Font(minimapCheckbox.Text)
+end
+
   if f.Inset and S.Inset then S.Inset(f.Inset) end
   if f.CloseButton and S.CloseButton then S.CloseButton(f.CloseButton) end
   -- Keep the native dropdown to avoid duplicate arrows with Ellesmere.
@@ -363,13 +734,18 @@ local function registerBroker()
   type = "launcher",
   label = "Syndicator Gear Viewer",
   text = "Gear",
-  icon = "Interface\\Icons\\INV_Chest_Plate01",
+  icon = "Interface\\AddOns\\SyndicatorGearViewer\\assets\\minimap-icon.tga",
   OnClick = function(_, button)
-   if not button or button == "LeftButton" then SlashCmdList.SGV() end
+      if button == "RightButton" then
+          toggleSettings()
+      elseif not button or button == "LeftButton" then
+          SlashCmdList.SGV()
+      end
   end,
   OnTooltipShow = function(tip)
-   tip:AddLine("Syndicator Gear Viewer")
-   tip:AddLine("Left-click to toggle equipped gear", 1, 1, 1)
+      tip:AddLine("Syndicator Gear Viewer")
+      tip:AddLine("Left-click: Toggle Gear Viewer", 1, 1, 1)
+      tip:AddLine("Right-click: Settings", 1, 1, 1)
   end,
  })
  brokerRegistered = true
@@ -384,3 +760,48 @@ if not brokerRegistered then
   if brokerRegistered then self:UnregisterAllEvents() end
  end)
 end
+
+-- Minimap button registration
+local function registerMinimap()
+    local ldb = LibStub and
+        LibStub:GetLibrary("LibDataBroker-1.1", true)
+
+    local dbIcon = LibStub and
+        LibStub:GetLibrary("LibDBIcon-1.0", true)
+
+    if not ldb or not dbIcon then
+        return false
+    end
+
+    local broker = ldb:GetDataObjectByName(
+        "Syndicator Gear Viewer"
+    )
+
+    if not broker or not SGV_SETTINGS then
+        return false
+    end
+
+    if not dbIcon:IsRegistered("Syndicator Gear Viewer") then
+        dbIcon:Register(
+            "Syndicator Gear Viewer",
+            broker,
+            SGV_SETTINGS.minimap
+        )
+    end
+
+    return true
+end
+
+-- Wait for saved variables and libraries
+local minimapLoader = CreateFrame("Frame")
+
+minimapLoader:RegisterEvent("PLAYER_LOGIN")
+minimapLoader:RegisterEvent("ADDON_LOADED")
+
+minimapLoader:SetScript("OnEvent", function(self, event)
+    if event == "PLAYER_LOGIN" or IsLoggedIn() then
+        if registerMinimap() then
+            self:UnregisterAllEvents()
+        end
+    end
+end)

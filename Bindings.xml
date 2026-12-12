@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="SGV_TOGGLE" header="SGV">
+        SlashCmdList.SGV()
+    </Binding>
+</Bindings>
